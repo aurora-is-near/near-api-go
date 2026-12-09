@@ -216,10 +216,16 @@ func computeTransactionHash(signedTransactionBytes []byte) (string, error) {
 		return "", err
 	}
 
-	txBytes, err := borsh.Serialize(signedTx.Transaction)
+	// hash the original transaction bytes (everything before the trailing signature) instead of
+	// re-encoding the decoded transaction, so decoding quirks cannot change the hash
+	sigBytes, err := borsh.Serialize(signedTx.Signature)
 	if err != nil {
 		return "", err
 	}
+	if len(sigBytes) > len(signedTransactionBytes) {
+		return "", fmt.Errorf("signed transaction is shorter than its signature")
+	}
+	txBytes := signedTransactionBytes[:len(signedTransactionBytes)-len(sigBytes)]
 
 	hash := sha256.Sum256(txBytes)
 

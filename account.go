@@ -178,8 +178,7 @@ func (a *Account) CreateAccount(
 ) (map[string]interface{}, error) {
 	return a.SignAndSendTransaction(newAccountID, []Action{
 		{
-			Enum:          0,
-			CreateAccount: 0,
+			Enum: ActionCreateAccount,
 		},
 		{
 			Enum: 3,
@@ -207,6 +206,109 @@ func (a *Account) DeleteAccount(
 			Enum: 7,
 			DeleteAccount: DeleteAccount{
 				BeneficiaryID: beneficiaryID,
+			},
+		},
+	})
+}
+
+// DeployGlobalContract deploys code as a global contract owned by the account.
+func (a *Account) DeployGlobalContract(
+	code []byte,
+	deployMode GlobalContractDeployMode,
+) (map[string]interface{}, error) {
+	return a.SignAndSendTransaction(a.fullAccessKeyPair.AccountID, []Action{
+		{
+			Enum: ActionDeployGlobalContract,
+			DeployGlobalContract: DeployGlobalContract{
+				Code:       code,
+				DeployMode: deployMode,
+			},
+		},
+	})
+}
+
+// UseGlobalContract sets the account's contract to the referenced global contract.
+func (a *Account) UseGlobalContract(
+	contractIdentifier GlobalContractIdentifier,
+) (map[string]interface{}, error) {
+	return a.SignAndSendTransaction(a.fullAccessKeyPair.AccountID, []Action{
+		{
+			Enum: ActionUseGlobalContract,
+			UseGlobalContract: UseGlobalContract{
+				ContractIdentifier: contractIdentifier,
+			},
+		},
+	})
+}
+
+// DeterministicStateInit initializes the deterministic account derived from stateInit,
+// attaching deposit to cover its storage. The derived account id is returned along with the outcome.
+func (a *Account) DeterministicStateInit(
+	stateInit DeterministicAccountStateInit,
+	deposit big.Int,
+) (string, map[string]interface{}, error) {
+	accountID, err := DeriveDeterministicAccountID(stateInit)
+	if err != nil {
+		return "", nil, err
+	}
+	res, err := a.SignAndSendTransaction(accountID, []Action{
+		{
+			Enum: ActionDeterministicStateInit,
+			DeterministicStateInit: DeterministicStateInit{
+				StateInit: stateInit,
+				Deposit:   deposit,
+			},
+		},
+	})
+	return accountID, res, err
+}
+
+// UniversalStateInit initializes the universal account derived from rawStateInit (see UniversalAccountStateInit.Raw),
+// attaching deposit to cover its storage. The derived account id is returned along with the outcome.
+func (a *Account) UniversalStateInit(
+	rawStateInit []byte,
+	deposit big.Int,
+) (string, map[string]interface{}, error) {
+	accountID := DeriveUniversalAccountID(rawStateInit)
+	res, err := a.SignAndSendTransaction(accountID, []Action{
+		{
+			Enum: ActionUniversalStateInit,
+			UniversalStateInit: UniversalStateInit{
+				StateInit: rawStateInit,
+				Deposit:   deposit,
+			},
+		},
+	})
+	return accountID, res, err
+}
+
+// TransferToGasKey transfers deposit from the account to the balance of its gas key publicKey.
+func (a *Account) TransferToGasKey(
+	publicKey utils.PublicKey,
+	deposit big.Int,
+) (map[string]interface{}, error) {
+	return a.SignAndSendTransaction(a.fullAccessKeyPair.AccountID, []Action{
+		{
+			Enum: ActionTransferToGasKey,
+			TransferToGasKey: TransferToGasKey{
+				PublicKey: publicKey,
+				Deposit:   deposit,
+			},
+		},
+	})
+}
+
+// WithdrawFromGasKey withdraws amount from the balance of the gas key publicKey back to the account.
+func (a *Account) WithdrawFromGasKey(
+	publicKey utils.PublicKey,
+	amount big.Int,
+) (map[string]interface{}, error) {
+	return a.SignAndSendTransaction(a.fullAccessKeyPair.AccountID, []Action{
+		{
+			Enum: ActionWithdrawFromGasKey,
+			WithdrawFromGasKey: WithdrawFromGasKey{
+				PublicKey: publicKey,
+				Amount:    amount,
 			},
 		},
 	})
