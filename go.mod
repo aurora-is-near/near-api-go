@@ -1,6 +1,6 @@
 module github.com/aurora-is-near/near-api-go
 
-go 1.24.0
+go 1.25.0
 
 require (
 	github.com/aurora-is-near/go-jsonrpc/v3 v3.1.2
@@ -10,6 +10,6 @@ require (
 )
 
 require (
-	golang.org/x/crypto v0.45.0
-	golang.org/x/sys v0.38.0 // indirect
+	golang.org/x/crypto v0.52.0
+	golang.org/x/sys v0.45.0 // indirect
 )
